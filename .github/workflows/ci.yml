@@ -23,7 +23,7 @@ jobs:
         ports:
           - 5432:5432
         options: >-
-          --health-cmd pg_isready
+          --health-cmd "pg_isready -U admin -d vault_db"
           --health-interval 5s
           --health-timeout 5s
           --health-retries 10
@@ -44,9 +44,10 @@ jobs:
         run: |
           psql -h 127.0.0.1 -p 5432 -U admin -d vault_db -c "CREATE ROLE data LOGIN PASSWORD 'ci_data_password' NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS; GRANT CONNECT ON DATABASE vault_db TO data; GRANT USAGE, CREATE ON SCHEMA public TO data;"
           psql -h 127.0.0.1 -p 5432 -U admin -d vault_db -f sql/001_init.sql
+          psql -h 127.0.0.1 -p 5432 -U admin -d vault_db -f sql/002_audit_log.sql
 
       - name: Run Go tests
         env:
           DATABASE_URL: postgres://data:ci_data_password@127.0.0.1:5432/vault_db?sslmode=disable
           ADMIN_DATABASE_URL: postgres://admin:ci_admin_password@127.0.0.1:5432/vault_db?sslmode=disable
-        run: go test -race -v ./...
+        run: go test -p 1 -race -v ./...
