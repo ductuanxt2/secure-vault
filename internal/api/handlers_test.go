@@ -94,11 +94,13 @@ func TestHandlersAuthRLSAndAuditChain(t *testing.T) {
 		for _, id := range createdIDs {
 			_, _ = adminPool.Exec(ctx, "DELETE FROM vault_items WHERE id = $1::uuid", id)
 		}
-		_, _ = adminPool.Exec(ctx, "ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_immutable")
-		for _, uid := range userIDs {
-			_, _ = adminPool.Exec(ctx, "DELETE FROM audit_logs WHERE actor_id = $1::uuid", uid)
+		_, err := adminPool.Exec(ctx, "ALTER TABLE audit_logs DISABLE TRIGGER trg_audit_logs_immutable")
+		if err == nil {
+			for _, uid := range userIDs {
+				_, _ = adminPool.Exec(ctx, "DELETE FROM audit_logs WHERE actor_id = $1::uuid", uid)
+			}
+			_, _ = adminPool.Exec(ctx, "ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_immutable")
 		}
-		_, _ = adminPool.Exec(ctx, "ALTER TABLE audit_logs ENABLE TRIGGER trg_audit_logs_immutable")
 		for _, uid := range userIDs {
 			_, _ = adminPool.Exec(ctx, "DELETE FROM users WHERE id = $1::uuid", uid)
 		}
