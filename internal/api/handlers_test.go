@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/http/httptest"
-	"os"
+	//"os"
 	"testing"
 	"time"
 
@@ -51,8 +51,8 @@ func doJSONRequest(
 }
 
 func TestHandlersAuthRLSAndAuditChain(t *testing.T) {
-	appDSN := os.Getenv("DATABASE_URL")
-	adminDSN := os.Getenv("ADMIN_DATABASE_URL")
+	appDSN := "postgres://data:1234@localhost:5432/vault_db?sslmode=disable"	//os.Getenv("DATABASE_URL")
+	adminDSN := "postgres://admin:1234@localhost:5432/vault_db?sslmode=disable"	//os.Getenv("ADMIN_DATABASE_URL")
 	if appDSN == "" || adminDSN == "" {
 		t.Skip("DATABASE_URL and ADMIN_DATABASE_URL must be set for API integration test")
 	}
