@@ -38,7 +38,7 @@ jobs:
           go-version-file: go.mod
           cache: true
 
-      - name: Wait for PostgreSQL and apply schema
+      - name: Apply schema and roles
         env:
           PGPASSWORD: ci_admin_password
         run: |
@@ -51,3 +51,36 @@ jobs:
           DATABASE_URL: postgres://data:ci_data_password@127.0.0.1:5432/vault_db?sslmode=disable
           ADMIN_DATABASE_URL: postgres://admin:ci_admin_password@127.0.0.1:5432/vault_db?sslmode=disable
         run: go test -p 1 -race -v ./...
+
+  gosec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run gosec
+        uses: securego/gosec@master
+        with:
+          args: "-tests=false -severity=high -confidence=high ./..."
+
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run Trivy filesystem scan
+        uses: aquasecurity/trivy-action@master
+        with:
+          scan-type: fs
+          scan-ref: "."
+          scanners: vuln,config
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
