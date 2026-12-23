@@ -5,6 +5,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"log"
 	"net/http"
 	"strings"
 	"time"
@@ -37,6 +38,25 @@ func NewServer(store TxRunner, tokens *TokenManager, masterKey []byte) *Server {
 	}
 }
 
+type statusRecorder struct {
+	http.ResponseWriter
+	status int
+}
+
+func (r *statusRecorder) WriteHeader(code int) {
+	r.status = code
+	r.ResponseWriter.WriteHeader(code)
+}
+
+func loggingMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
+		start := time.Now()
+		next.ServeHTTP(rec, r)
+		log.Printf("%s %s -> %d (%s)", r.Method, r.URL.Path, rec.status, time.Since(start))
+	})
+}
+
 func (s *Server) Routes() http.Handler {
 	mux := http.NewServeMux()
 	mux.HandleFunc("POST /auth/register", s.handleRegister)
@@ -51,7 +71,7 @@ func (s *Server) Routes() http.Handler {
 
 	mux.Handle("/vault/", RequireAuth(s.tokens, s.now)(authed))
 	mux.Handle("/audit/", RequireAuth(s.tokens, s.now)(authed))
-	return mux
+	return loggingMiddleware(mux)
 }
 
 type authRequest struct {
