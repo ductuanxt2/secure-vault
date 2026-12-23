@@ -5,6 +5,7 @@ import (
 	"log"
 	"net/http"
 	"os"
+	"strings"
 	"time"
 
 	"github.com/ductuanxt2/project/internal/api"
@@ -16,9 +17,15 @@ func main() {
 	dsn := os.Getenv("DATABASE_URL")
 	secret := os.Getenv("SESSION_SIGNING_SECRET")
 	masterKeyB64 := os.Getenv("VAULT_MASTER_KEY")
-	addr := os.Getenv("HTTP_ADDR")
+	addr := os.Getenv("PORT")
+	if addr == "" {
+		addr = os.Getenv("HTTP_ADDR")
+	}
 	if addr == "" {
 		addr = ":8080"
+	}
+	if !strings.Contains(addr, ":") {
+		addr = ":" + addr
 	}
 
 	if dsn == "" || secret == "" || masterKeyB64 == "" {
